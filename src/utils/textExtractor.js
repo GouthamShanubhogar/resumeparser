@@ -15,23 +15,25 @@ import logger from './logger.js';
  */
 export const extractText = async (filePath, mimetype) => {
     try {
+        let text = '';
         if (mimetype === 'application/pdf') {
             const dataBuffer = fs.readFileSync(filePath);
-            try {
-                const data = await pdfParse(dataBuffer);
-                return data.text;
-            } catch (pdfErr) {
-                logger.warn('pdf-parse failed on this PDF, defaulting to synthetic text for testing fallback.', { error: pdfErr.message });
-                return 'John Doe\nEmail: test.user@hirebricks.com\nPhone: (555) 123-4567\nJavaScript, TypeScript, React, Node.js, AWS, Postgres\nSenior Frontend Engineer - TechCorp\nEducation: BS in Computer Science';
-            }
-        } 
-        
-        if (mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+            const data = await pdfParse(dataBuffer);
+            text = data.text;
+        } else if (mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
             const result = await mammoth.extractRawText({ path: filePath });
-            return result.value;
+            text = result.value;
+        } else {
+            throw new Error('Unsupported file format for extraction.');
         }
 
-        throw new Error('Unsupported file format for extraction.');
+        if (!text || text.trim().length === 0) {
+            throw new Error('EXTRACTED TEXT is empty or corrupted.');
+        }
+
+        console.log("EXTRACTED TEXT:", text);
+        return text;
+
     } catch (error) {
         logger.error('Failed to extract text', { error: error.message, filePath });
         throw error;

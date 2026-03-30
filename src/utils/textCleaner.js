@@ -1,30 +1,15 @@
 /**
- * Cleans extracted raw text to maximize parsing accuracy
- * 1. Remove extra spaces
- * 2. Normalize newlines
- * 3. Trim text
- * 4. Remove common header/footer noises
- * 
- * @param {string} rawText 
- * @returns {string} cleaned text
+ * Cleans and normalizes raw text from raw extraction.
+ * @param {string} text - Raw extracted text.
+ * @returns {string} - Cleaned text.
  */
-export const cleanText = (rawText) => {
-    if (!rawText) return '';
-
-    let cleanedText = rawText;
-
-    // Remove noise: Page x of y headers/footers
-    cleanedText = cleanedText.replace(/Page\s+\d+\s+of\s+\d+/ig, '');
+export const cleanText = (text) => {
+    if (!text) return '';
     
-    // Normalize newlines (convert \r\n to \n, remove 3+ consecutive newlines)
-    cleanedText = cleanedText.replace(/\r\n/g, '\n');
-    cleanedText = cleanedText.replace(/\n{3,}/g, '\n\n');
-
-    // Remove extra spaces (convert 2+ spaces to 1)
-    cleanedText = cleanedText.replace(/[ \t]{2,}/g, ' ');
-
-    // Trim text
-    cleanedText = cleanedText.trim();
-
-    return cleanedText;
+    return text
+        .replace(/\s+/g, ' ') // Step 2: Normalize spaces
+        .replace(/Page \d+ of \d+/gi, '') // Step 2: Remove Page numbers
+        .replace(/[-–—]{2,}/g, '') // Upgrade 2: Remove lines/decorations
+        .replace(/\b(Resume|Curriculum Vitae|CV)\b/gi, '') // Upgrade 2: Remove headers
+        .trim();
 };
