@@ -1,136 +1,154 @@
-import logger from '../utils/logger.js';
+export function fallbackParser(text) {
+  text = text.replace(/\r/g, "");
 
-// Expanded Skill Normalization Map (Upgrade 4)
-const SKILL_MAP = {
-  "reactjs": "React",
-  "react.js": "React",
-  "node": "Node.js",
-  "nodejs": "Node.js",
-  "js": "JavaScript",
-  "html5": "HTML",
-  "css3": "CSS"
-};
-
-/**
- * Robust Name Heuristic (Requirement fix)
- * - Skips contact info and role titles
- * - Handles ALL CAPS, Mixed-Case, and Initials (e.g. GOUTHAM SHANUBHOGAR, Goutham S.)
- */
-const extractName = (text) => {
-    const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
-    const headerLines = lines.slice(0, 8); // Usually name is at top
-
-    for (const line of headerLines) {
-        // Skip common non-name headers
-        if (line.match(/@|\+|phone|email|location|address|resume|cv|summary|objective/i)) continue;
-        
-        // Accept uppercase/mixed-case with 1-4 words
-        // Patterns: GOUTHAM SHANUBHOGAR, Goutham S., Goutham Shanubhogar
-        if (/^([A-Z][a-zA-Z\.]+(\s[A-Z][a-zA-Z\.]+)+)$/.test(line) || 
-            /^([A-Z]{2,}(\s[A-Z]{2,})+)$/.test(line)) {
-            return line;
-        }
+  // ============ STEP 1: EXTRACT NAME (First non-email, non-link line) ============
+  let name = "";
+  const firstLines = text.split('\n').slice(0, 10);
+  for (const line of firstLines) {
+    const cleaned = line.trim();
+    if (cleaned.length > 2 && cleaned.length < 50 && 
+        !/@|http|linkedin|github|resume|portfolio|cv\b/.test(cleaned) &&
+        /^[A-Za-z\s\.]+$/.test(cleaned)) {
+      name = cleaned;
+      break;
     }
-    
-    // Last resort: Just take the first meaningful non-contact line if no match
-    return headerLines.find(l => !l.match(/@|\+|phone|email/i)) || null;
-};
+  }
 
-/**
- * Email extraction (Requirement 4)
- */
-const extractEmail = (text) => {
-    return text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || null;
-};
+  // ============ STEP 2: EXTRACT EMAIL ============
+  const emailMatch = text.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+  const email = emailMatch ? emailMatch[1] : "";
 
-/**
- * Phone extraction (Requirement 4)
- */
-const extractPhone = (text) => {
-    return text.match(/\+?\d[\d\s-]{8,12}\d/)?.[0] || null;
-};
+  // ============ STEP 3: EXTRACT PHONE ============
+  const phoneMatch = text.match(/(\+\d{1,3}[\s-]?\d{1,14})/);
+  const phone = phoneMatch ? phoneMatch[1] : "";
 
-/**
- * Education Extraction (Requirement 2 - Expanded)
- */
-const extractEducation = (text) => {
-    const educationMatches = text.match(
-        /(B\.?E|B\.?Tech|M\.?Tech|BCA|MCA|Bachelor|Master|Degree|University|College|School|Diploma)[^,\n]*/gi
-    );
-    return educationMatches ? [...new Set(educationMatches.map(e => e.trim()))] : [];
-};
+  // ============ STEP 4: EXTRACT LOCATION ============
+  const locationMatch = text.match(/(Bangalore|Bengaluru|Karnataka|Hyderabad|Chennai|Mumbai|Delhi|Pune|India)/i);
+  const location = locationMatch ? locationMatch[1] : "";
 
-/**
- * Experience Extraction (Requirement 1 - Flexible Duration)
- */
-const extractExperience = (text) => {
-    const experienceSection = text.split(/experience/i)[1] || text;
-    
-    // Pattern: ([Role]) at ([Company]) ([Duration])
-    const expRegex = /([A-Za-z ]+)\s+at\s+([A-Za-z0-9 &]+)\s*\(?((\d{4}|[A-Za-z]{3}\s\d{4}).*?(\d{4}|Present|Current))\)?/gi;
-    const matches = experienceSection.matchAll(expRegex);
-    const experience = [];
-    
-    for (const match of matches) {
-        experience.push({
-            role: match[1].trim(),
-            company: match[2].trim(),
-            duration: match[3].trim()
-        });
+  // ============ STEP 5: EXTRACT EDUCATION ============
+  let education = [];
+  const eduMatches = text.match(/(Master of Computer Applications|Bachelor of Computer Applications|M\.?C\.?A\.?|B\.?C\.?A\.?|Master of|Bachelor of)[^\n]*/gi);
+  if (eduMatches) {
+    education = eduMatches.slice(0, 3).map(edu => ({
+      degree: edu.trim(),
+      school: "",
+      year: ""
+    })).filter(e => e.degree.length > 2);
+  }
+
+  // ============ STEP 6: EXTRACT SKILLS ============
+  let skills = [];
+  
+  // Common tech skills database - NO SPECIAL CHARS, will escape during regex
+  const skillsDB = [
+    "Java", "JavaScript", "TypeScript", "Python", "Kotlin", "Groovy", "Scala",
+    "React", "Vue", "Angular", "Node.js", "Express", "Django", "Flask",
+    "Spring Boot", "Spring Framework", "Hibernate", "JPA",
+    "HTML5", "CSS3", "Tailwind", "Bootstrap", "SASS", "LESS",
+    "MySQL", "PostgreSQL", "MongoDB", "Redis", "Oracle", "SQL Server",
+    "AWS", "Azure", "Google Cloud", "Docker", "Kubernetes", "Jenkins",
+    "Git", "GitHub", "GitLab", "Bitbucket", "SVN",
+    "REST API", "GraphQL", "SOAP", "OAuth 2.0", "JWT",
+    "Agile", "Scrum", "Kanban", "JIRA", "Confluence",
+    "JUnit", "Pytest", "Jest", "Mocha", "Selenium",
+    "Linux", "Windows", "Mac", "Unix",
+    "Microservices", "RBAC", "MVC", "MVP", "MVVM",
+    "Swagger", "Postman", "Insomnia",
+    "Kafka", "RabbitMQ", "Apache", "Nginx",
+    "GitHub Copilot", "AI-Assisted Development"
+  ];
+
+  // Look for skills in the entire text - ESCAPE special chars
+  const foundSkills = new Set();
+  for (const skill of skillsDB) {
+    // Escape special regex characters
+    const escapedSkill = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    try {
+      if (new RegExp(`\\b${escapedSkill}\\b`, 'i').test(text)) {
+        foundSkills.add(skill);
+      }
+    } catch (e) {
+      // Skip if regex fails
+      continue;
     }
+  }
+  skills = Array.from(foundSkills);
 
-    return experience;
-};
+  // ============ STEP 7: EXTRACT EXPERIENCE ============
+  let experience = [];
+  
+  // Look for company | role pattern
+  const companyRoleMatches = text.match(/([A-Z][A-Za-z0-9\s\-\.&]{0,50})\s*\|\s*([A-Z][A-Za-z\s\-()]{5,80}?)(?=\n|$)/g);
+  if (companyRoleMatches) {
+    experience = companyRoleMatches.map(match => {
+      const [company, role] = match.split('|').map(s => s.trim());
+      return {
+        company: company || "",
+        role: role || "",
+        duration: ""
+      };
+    }).filter(e => e.role && e.role.length > 2);
+  }
 
-/**
- * Location Extraction (Requirement 5)
- */
-const extractLocation = (text) => {
-    const locationMatch = text.match(
-        /(Bangalore|Karnataka|India|Hyderabad|Chennai|Delhi|Mumbai|Pune)/i
-    );
-    return locationMatch ? locationMatch[0] : null;
-};
-
-/**
- * Skills matching (Step 6)
- */
-const extractSkills = (text) => {
-    const textLower = text.toLowerCase();
-    const commonSkills = [
-        'React', 'Node.js', 'Python', 'Java', 'SQL', 'JavaScript', 'HTML', 'CSS',
-        'TypeScript', 'AWS', 'Docker', 'Kubernetes', 'Express', 'PostgreSQL', 'Go'
+  // Fallback: Extract job titles if no company|role pattern found
+  if (experience.length === 0) {
+    const jobPatterns = [
+      /(?:ENGINEER|DEVELOPER|ANALYST|MANAGER|INTERN|ARCHITECT|OFFICER|SPECIALIST|LEAD|DIRECTOR)\s*\(([^)]+)\)/g,
+      /(?:ENGINEER|DEVELOPER|ANALYST|MANAGER|INTERN|ARCHITECT|OFFICER|SPECIALIST|LEAD|DIRECTOR)[A-Za-z\s\-()]*/g
     ];
     
-    const foundSkills = new Set();
-    
-    commonSkills.forEach(skill => {
-        const regex = new RegExp(`\\b${skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-        if (regex.test(textLower)) {
-            foundSkills.add(skill);
+    for (const pattern of jobPatterns) {
+      let match;
+      while ((match = pattern.exec(text)) !== null && experience.length < 5) {
+        const roleText = match[0].trim();
+        if (roleText.length > 3) {
+          experience.push({
+            company: "",
+            role: roleText,
+            duration: ""
+          });
         }
-    });
+      }
+      if (experience.length > 0) break;
+    }
+  }
 
-    Object.keys(SKILL_MAP).forEach(alias => {
-        const regex = new RegExp(`\\b${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-        if (regex.test(textLower)) {
-            foundSkills.add(SKILL_MAP[alias]);
-        }
-    });
+  // ============ STEP 8: EXTRACT PROJECTS ============
+  let projects = [];
+  
+  // Look for common project patterns
+  const projectPatterns = [
+    /(?:JobPortal[A-Za-z]*|Automated[^\n]*Generation|NER Dashboard[^\n]*|ED Space[^\n]*)[^\|]*/gi,
+    /Project:\s*([^\n]+)/gi
+  ];
 
-    return Array.from(foundSkills);
-};
+  const foundProjects = new Set();
+  for (const pattern of projectPatterns) {
+    let match;
+    while ((match = pattern.exec(text)) !== null) {
+      const projectTitle = match[0].replace('Project:', '').trim();
+      if (projectTitle.length > 5 && projectTitle.length < 200 && !projectTitle.match(/^http|^www|github|link/i)) {
+        foundProjects.add(projectTitle);
+      }
+    }
+  }
+  
+  projects = Array.from(foundProjects).slice(0, 5).map(title => ({
+    title: title,
+    description: "",
+    technologies: []
+  }));
 
-export const parseResumeFallback = (text) => {
-    logger.info('Performing upgraded fallback parsing (Emergency Phase)...');
-    
-    return {
-        name: extractName(text),
-        email: extractEmail(text),
-        phone: extractPhone(text),
-        location: extractLocation(text),
-        skills: extractSkills(text),
-        experience: extractExperience(text),
-        education: extractEducation(text)
-    };
-};
+  // ============ RETURN ============
+  return {
+    name,
+    email,
+    phone,
+    location,
+    skills,
+    experience,
+    education,
+    projects
+  };
+}

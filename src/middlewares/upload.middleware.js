@@ -19,6 +19,7 @@ const storage = multer.diskStorage({
     }
 });
 
+
 const fileFilter = (req, file, cb) => {
     // Determine explicitly allowed mimetypes
     const allowedMimeTypes = [

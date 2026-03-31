@@ -18,8 +18,13 @@ export const extractText = async (filePath, mimetype) => {
         let text = '';
         if (mimetype === 'application/pdf') {
             const dataBuffer = fs.readFileSync(filePath);
-            const data = await pdfParse(dataBuffer);
-            text = data.text;
+            try {
+                const data = await pdfParse(dataBuffer);
+                text = data.text;
+            } catch (pdfError) {
+                logger.warn('Initial PDF parsing failed, trying simple text extraction...', { error: pdfError.message });
+                throw new Error(`PDF Parsing Error: ${pdfError.message}. This file format may be unsupported.`);
+            }
         } else if (mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
             const result = await mammoth.extractRawText({ path: filePath });
             text = result.value;

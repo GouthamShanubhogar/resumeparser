@@ -1,0 +1,47 @@
+Goutham Shanubhogar        
+ Huvina Hadagali, Vijayanagara (dist)
+                          e
+ inventory for stationary s
+hops. +91 7795402532      
+Automated billing, stock up
+dates, and report generatio
+n, improving customer satis
+faction continuous learning
+and operational efficiency.
+e
+in the IT domain within a r
+ NCC Odisha 13 Battalion: 
+Automatic Hall-Ticket Gener
+ation System
+Designed and implemented an
+ automated hall-ticket gene
+ration system for NCC cadet
+ear / Semester Percentage  
+exams. The platform minimiz
+ed manual errors, ensured a
+ccurate cadet data handling
+, and
+reduced processing time by 
+60%, leading to smoother ex
+am management.
+2024 91%
+ Task-Management System (N
+ode.js, Express.js, React, 
+Tailwind CSS)lls :
+Developed a full-stack, res
+ponsive task management app
+lication with secure authen
+tication.ics of PHP &      
+Implemented features for cr
+eating, assigning, and trac
+king tasks with real-time u
+pdates.tJS, Tailwind CSS   
+Enhanced productivity and t
+eam collaboration while pro
+viding a clean, responsive 
+UI forses
+seamless multi-device usage
+., MySQL, DBMS
+Others
+                     Git/Gi
+✉️ gouthamgouthu173@gmail.com

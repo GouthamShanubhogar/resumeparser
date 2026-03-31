@@ -1,15 +1,10 @@
-/**
- * Cleans and normalizes raw text from raw extraction.
- * @param {string} text - Raw extracted text.
- * @returns {string} - Cleaned text.
- */
-export const cleanText = (text) => {
-    if (!text) return '';
-    
+export function cleanText(text) {
+    if (!text) return "";
     return text
-        .replace(/\s+/g, ' ') // Step 2: Normalize spaces
-        .replace(/Page \d+ of \d+/gi, '') // Step 2: Remove Page numbers
-        .replace(/[-–—]{2,}/g, '') // Upgrade 2: Remove lines/decorations
-        .replace(/\b(Resume|Curriculum Vitae|CV)\b/gi, '') // Upgrade 2: Remove headers
+        .replace(/\r/g, "")
+        .replace(/\t/g, " ")
+        .replace(/Page \d+ of \d+/gi, "")
+        .replace(/[-–—]{2,}/g, "")
+        .replace(/\s+/g, " ")
         .trim();
-};
+}

@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import UploadResume from "../components/UploadResume";
 import { motion } from "framer-motion";
+import { mapParsedData } from "../utils/mapper";
 
 export default function ProfilePage() {
   const [loading, setLoading] = useState(false);
@@ -18,8 +19,8 @@ export default function ProfilePage() {
       });
       if (!res.ok) throw new Error("Parsing failed");
       const result = await res.json();
-      // TODO: map result to form fields – placeholder implementation
-      setAutoFilled(result.data || {});
+      const mappedData = mapParsedData(result.data || {});
+      setAutoFilled(mappedData);
     } catch (err) {
       console.error(err);
       alert("Failed to parse resume. Please try again.");
@@ -38,22 +39,33 @@ export default function ProfilePage() {
         Profile Information
       </h1>
       <UploadResume onFileSelect={handleFileSelect} loading={loading} />
-      {/* Placeholder for auto‑filled form fields */}
+      {/* Auto-filled form fields */}
       {Object.keys(autoFilled).length > 0 && (
         <div className="mt-6 space-y-4">
-          {Object.entries(autoFilled).map(([key, value]) => (
-            <div key={key} className="flex flex-col">
-              <label className="text-sm font-medium text-slate-600 mb-1">
-                {key}
-              </label>
-              <input
-                type="text"
-                defaultValue={value}
-                className="border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-primary"
-                readOnly
-              />
-            </div>
-          ))}
+          {Object.entries(autoFilled).map(([key, value]) => {
+            const isLargeField = ['skills', 'experience', 'education', 'projects'].includes(key);
+            return (
+              <div key={key} className="flex flex-col">
+                <label className="text-sm font-medium text-slate-600 mb-1">
+                  {key.charAt(0).toUpperCase() + key.slice(1)}
+                </label>
+                {isLargeField ? (
+                  <textarea
+                    value={value}
+                    className="border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-primary font-mono text-sm min-h-[100px]"
+                    readOnly
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={value}
+                    className="border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-primary"
+                    readOnly
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </motion.div>
